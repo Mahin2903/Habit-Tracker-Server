@@ -29,34 +29,88 @@ async function run() {
       const result = await mycoll.insertOne(newHabit);
       res.send(result);
     });
+    app.post("/habits/adopt/:id", async (req, res) => {
+      const id = req.params.id;
+      const { userEmail, userName } = req.body;
+
+      const original = await mycoll.findOne({ _id: new ObjectId(id) });
+
+      // ❌ Prevent duplicate adoption (bonus fix)
+      const alreadyExists = await mycoll.findOne({
+        userEmail,
+        originalId: new ObjectId(id),
+      });
+
+      if (alreadyExists) {
+        return res.status(400).send({ message: "Already added" });
+      }
+
+      const newHabit = {
+        title: original.title,
+        description: original.description,
+        category: original.category,
+        time: original.time,
+        image: original.image,
+
+        userEmail,
+        userName,
+
+        createdAt: new Date(),
+
+        // ✅ ADD THIS (CRUCIAL)
+        originalId: original._id,
+
+        // reset fields
+        streak: 0,
+        completionHistory: [],
+        lastCompletedDate: null,
+      };
+
+      const result = await mycoll.insertOne(newHabit);
+      res.send(result);
+    });
     app.patch("/habits/:id", async (req, res) => {
       const id = req.params.id;
       const updatedData = req.body;
-      const filter = {_id: new ObjectId(id)};
+      const filter = { _id: new ObjectId(id) };
       const updataHabit = {
-        $set: updatedData
-      }
+        $set: updatedData,
+      };
       const result = await mycoll.updateOne(filter, updataHabit);
       res.send(result);
     });
-    app.get("/habits", async (req, res) =>{
-        const cursor = mycoll.find();
-        const result = await cursor.toArray();
-        res.send(result)
-    })
-    app.get("/habits/:id", async (req, res) =>{
-        const id = req.params.id;
-        const query = ({_id : new ObjectId(id)});
-        const result = await mycoll.findOne(query);
-        res.send(result);
-
-    })
-    app.delete("/habits/:id", async (req, res) =>{
-        const id = req.params.id;
-        const query = ({_id : new ObjectId(id)})
-        const result = await mycoll.deleteOne(query);
-        res.send(result);
-    })
+    // app.get("/habits", async (req, res) => {
+    //   const cursor = mycoll.find();
+    //   const result = await cursor.toArray();
+    //   res.send(result);
+    // });
+    app.get("/habits/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await mycoll.findOne(query);
+      res.send(result);
+    });
+    app.delete("/habits/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await mycoll.deleteOne(query);
+      res.send(result);
+    });
+    app.get("/habits", async (req, res) => {
+      const email = req.query.email;
+      const query = {};
+      if (email) {
+        query.userEmail = email;
+      }
+      const cursor = mycoll.find(query);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+    app.get("/recentHabits", async (req, res) => {
+      const cursor = mycoll.find().sort({ createdAt: -1 }).limit(6);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
 
     await client.db("admin").command({ ping: 1 });
     console.log(
