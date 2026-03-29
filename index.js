@@ -3,6 +3,7 @@ const cors = require("cors");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
 const app = express();
+const serverless = require("serverless-http");
 const port = process.env.PORT || 3000;
 
 app.use(cors());
@@ -128,3 +129,5 @@ app.get("/", (req, res) => {
 app.listen(port, () => {
   console.log(`Simple CRUD Server is Running ${port}`);
 });
+
+// module.exports = serverless(app);
